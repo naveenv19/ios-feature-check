@@ -1,0 +1,26 @@
+name: Build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash build.sh phone
+      - uses: actions/upload-artifact@v7
+        with: { name: app, path: FeatureCheck.ipa }
+      - run: bash build.sh simulator
+      - name: Try it in the simulator
+        run: |
+          type=$(xcrun simctl list devicetypes | grep -F "iPhone 17 (" | grep -oE 'com[.]apple[^)]*' | head -1)
+          dev=$(xcrun simctl create t "$type"); xcrun simctl bootstatus "$dev" -b > /dev/null
+          xcrun simctl install "$dev" build/simulator/Payload/FeatureCheck.app
+          xcrun simctl launch --console-pty "$dev" com.example.featurecheck -auto > log.txt 2>&1 &
+          for i in $(seq 60); do grep -q "AUTO DONE" log.txt && break; sleep 2; done
+          sleep 2; xcrun simctl io "$dev" screenshot screen.png; cat log.txt
+          grep -q "AUTO DONE" log.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: simulator, path: "screen.png\nlog.txt", if-no-files-found: ignore }
