@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 case "$1" in
   phone) sdk=iphoneos; target=arm64-apple-ios17.0 ;;
-  simulator) sdk=iphonesimulator; target=arm64-apple-ios17.0-simulator ;;
+  simulator) sdk=iphonesimulator; target=$(uname -m)-apple-ios17.0-simulator ;;
 esac
 app="build/$1/Payload/FeatureCheck.app"
 rm -rf "build/$1"; mkdir -p "$app"
